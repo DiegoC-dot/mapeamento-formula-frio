@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mapeamento de Setores e Equipamentos - Formula Frio</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 90px; }
+
+    header {
+      background: linear-gradient(135deg, #0f172a, #0369a1);
+      color: #fff;
+      padding: 18px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    header p { margin: 4px 0 0; font-size: 0.82rem; opacity: 0.88; }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      padding: 12px 12px 4px;
+      overflow-x: auto;
+      background: var(--bg);
+      position: sticky;
+      top: 68px;
+      z-index: 15;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .container { max-width: 720px; margin: 0 auto; padding: 12px; }
+
+    .info-box {
+      background: #e0f2fe;
+      border-left: 4px solid var(--primary);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      margin-bottom: 14px;
+      color: #0c4a6e;
+    }
+
+    .sector-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .sector-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .sector-title { font-weight: 700; font-size: 1rem; color: #0f172a; }
+
+    .equip-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: #f8fafc;
+      transition: all 0.15s;
+    }
+    .equip-item.status-yes {
+      background: #f0fdf4;
+      border-color: #86efac;
+    }
+    .equip-item.status-no {
+      background: #fef2f2;
+      border-color: #fecaca;
+      opacity: 0.72;
+    }
+
+    .equip-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .equip-name { font-weight: 600; font-size: 0.92rem; flex: 1; min-width: 170px; }
+    .equip-type { display: block; font-size: 0.76rem; color: var(--muted); font-weight: 400; }
+
+    .btn-group { display: flex; gap: 6px; }
+    .choice-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .choice-btn.yes.active { background: var(--success); color: #fff; border-color: var(--success); }
+    .choice-btn.no.active { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+    .qty-row {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #bbf7d0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: #166534;
+    }
+    .qty-ctrl { display: flex; align-items: center; gap: 6px; }
+    .qty-btn {
+      width: 28px; height: 28px; border-radius: 6px; border: 1px solid #86efac;
+      background: #fff; font-weight: 700; cursor: pointer;
+    }
+    .qty-val { min-width: 24px; text-align: center; font-weight: 700; }
+
+    .add-inline {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .add-inline input, .notes-area {
+      flex: 1;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
+    .add-btn {
+      background: #e2e8f0;
+      border: none;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .add-btn:hover { background: #cbd5e1; }
+
+    .add-sector-box {
+      background: #fff;
+      border: 2px dashed #94a3b8;
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .add-sector-box h3 { margin: 0 0 8px; font-size: 0.95rem; }
+
+    .notes-area { width: 100%; min-height: 75px; margin-top: 8px; resize: vertical; }
+
+    .bottom-bar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      padding: 10px 12px;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      z-index: 25;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+    }
+    .action-btn {
+      flex: 1;
+      max-width: 230px;
+      padding: 12px 10px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      text-align: center;
+    }
+    .btn-whats { background: #16a34a; color: #fff; }
+    .btn-copy { background: var(--primary); color: #fff; }
+    .btn-json { background: #334155; color: #fff; max-width: 110px; font-size: 0.78rem; }
+
+    .toast {
+      position: fixed;
+      top: 80px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff;
+      padding: 10px 18px; border-radius: 999px;
+      font-size: 0.85rem; font-weight: 600;
+      display: none; z-index: 50;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Mapeamento de Setores e Equipamentos</h1>
+  <p>Marque o que tem em cada setor (pode usar o microfone do teclado para ditar o que faltar)</p>
+</header>
+
+<div class="tabs" id="tabs"></div>
+
+<div class="container">
+  <div class="info-box">
+    💡 <strong>Dica rápida:</strong> Clique em <strong>Tem</strong> ou <strong>Não tem</strong>. A quantidade é opcional (só mude se tiver mais de 1). Se faltar algum setor ou máquina, digite ou dite no campo abaixo.
+  </div>
+
+  <div id="content"></div>
+</div>
+
+<div class="toast" id="toast">Copiado!</div>
+
+<div class="bottom-bar">
+  <button class="action-btn btn-whats" onclick="sendWhatsApp()">📲 Enviar p/ Diego</button>
+  <button class="action-btn btn-copy" onclick="copySummary()">📋 Copiar Resumo</button>
+  <button class="action-btn btn-json" onclick="downloadJSON()">💾 JSON</button>
+</div>
+
+<script>
+  const INITIAL_DATA = {
+    companies: [
+      {
+        id: "gelopao",
+        name: "Gelopão Congelados",
+        notes: "",
+        sectors: [
+          {
+            name: "Padaria",
+            items: [
+              { name: "Climatizador / Evaporador da sala de preparo", type: "Climatizado / Evaporador", status: null, qty: 1 },
+              { name: "Câmara Fria de Resfriamento (massa/ingredientes)", type: "Câmara Fria", status: null, qty: 1 },
+              { name: "Câmara de Fermentação Controlada", type: "Câmara Controlada", status: null, qty: 1 }
+            ]
+          },
+          {
+            name: "Embalagem (Padaria)",
+            items: [
+              { name: "Climatizado empacotadora", type: "Evaporador (já consta na OS 272)", status: "yes", qty: 1 }
+            ]
+          },
+          {
+            name: "Produção de Massa Doce",
+            items: [
+              { name: "Climatizado massa doce", type: "Evaporador (já consta na OS 272)", status: "yes", qty: 1 },
+              { name: "Câmara de Resfriamento de Recheios/Coberturas", type: "Câmara Fria", status: null, qty: 1 }
+            ]
+          },
+          {
+            name: "Produção do Pão de Queijo",
+            items: [
+              { name: "Climatizador da linha de mistura/modelagem", type: "Climatizado / Evaporador", status: null, qty: 1 },
+              { name: "Túnel de Congelamento Rápido", type: "Túnel de Congelamento", status: null, qty: 1 }
+            ]
+          },
+          {
+            name: "Embalagem Pão de Queijo",
+            items: [
+              { name: "Climatizado embalagem pão de queijo", type: "Evaporador (já consta na OS 272)", status: "yes", qty: 1 }
+            ]
+          },
+          {
+            name: "Estocagem / Câmara de Congelados",
+            items: [
+              { name: "Câmara Fria de Congelados (-18°C a -25°C)", type: "Câmara de Congelados", status: null, qty: 1 }
+            ]
+          },
+          {
+            name: "Logística / Expedição",
+            items: [
+              { name: "Antecâmara climatizada", type: "Climatizado / Evaporador", status: null, qty: 1 },
+              { name: "Doca refrigerada de carregamento", type: "Climatizado / Doca", status: null, qty: 1 }
+            ]
+          },
+          {
+            name: "Administrativo / Apoio",
+            items: [
+              { name: "Ar-condicionado Split / Cassete (escritórios/refeitório)", type: "Ar-condicionado", status: null, qty: 1 }
+            ]
+          }
+        ]
+      },
+      {
+        id: "santarosa",
+        name: "Frigorífico Santa Rosa",
+        notes: "",
+        sectors: [
+          {
+            name: "Recepção / Câmara de Carcaças",
+            items: [
+              { name: "Câmara de Resfriamento de Carcaças (0°C a 4°C)", type: "Câmara Fria", status: null, qty: 1 }
+            ]
+          },
+          {
+            name: "Sala de Desossa e Cortes",
+            items: [
+              { name: "Climatizadores / Evaporadores de teto (sala climatizada)", type: "Climatizado / Evaporador", status: null, qty: 1 }
+            ]
+          },
+          {
+            name: "Produção de Embutidos / Temperos",
+            items: [
+              { name: "Climatizador da sala de massa/embutimento", type: "Climatizado / Evaporador", status: null, qty: 1 },
+              { name: "Câmara de Cura / Maturação", type: "Câmara Controlada", status: null, qty: 1 },
+              { name: "Câmara de Massa Preparada", type: "Câmara Fria", status: null, qty: 1 }
+            ]
+          },
+          {
+            name: "Sala de Embalagem / Vácuo",
+            items: [
+              { name: "Climatizador da sala de embalagem", type: "Climatizado / Evaporador", status: null, qty: 1 },
+              { name: "Chiller / Resfriador de água de processo", type: "Chiller", status: null, qty: 1 }
+            ]
+          },
+          {
+            name: "Túneis e Câmaras de Estocagem",
+            items: [
+              { name: "Túnel de congelamento rápido", type: "Túnel de Congelamento", status: null, qty: 1 },
+              { name: "Câmara de Estocagem Resfriados", type: "Câmara Fria", status: null, qty: 1 },
+              { name: "Câmara de Estocagem Congelados", type: "Câmara de Congelados", status: null, qty: 1 }
+            ]
+          },
+          {
+            name: "Expedição / Doca",
+            items: [
+              { name: "Antecâmara / Doca de embarque refrigerada", type: "Climatizado / Doca", status: null, qty: 1 }
+            ]
+          },
+          {
+            name: "Administrativo / Laboratório / Vestiários",
+            items: [
+              { name: "Ar-condicionado Split", type: "Ar-condicionado", status: null, qty: 1 }
+            ]
+          }
+        ]
+      },
+      {
+        id: "bolini",
+        name: "Bolini Alimentos",
+        notes: "",
+        sectors: [
+          {
+            name: "Recebimento de Matéria-Prima",
+            items: [
+              { name: "Câmara Fria de Resfriados / Congelados (carnes in natura)", type: "Câmara Fria", status: null, qty: 1 }
+            ]
+          },
+          {
+            name: "Sala de Manipulação / Moagem e Mistura",
+            items: [
+              { name: "Climatizadores / Evaporadores da sala de manipulação", type: "Climatizado / Evaporador", status: null, qty: 1 }
+            ]
+          },
+          {
+            name: "Linha de Hambúrguer e Almôndegas",
+            items: [
+              { name: "Climatizador da linha de formatação", type: "Climatizado / Evaporador", status: null, qty: 1 },
+              { name: "Túnel de Congelamento / Resfriamento rápido", type: "Túnel de Congelamento", status: null, qty: 1 }
+            ]
+          },
+          {
+            name: "Setor de Defumação / Fatiamento (Bacon)",
+            items: [
+              { name: "Climatizador da sala de fatiamento e bandeja", type: "Climatizado / Evaporador", status: null, qty: 1 },
+              { name: "Câmara de resfriamento pós-defumação", type: "Câmara Fria", status: null, qty: 1 }
+            ]
+          },
+          {
+            name: "Embalagem Primária e Secundária",
+            items: [
+              { name: "Climatizadores da área de embalagem", type: "Climatizado / Evaporador", status: null, qty: 1 }
+            ]
+          },
+          {
+            name: "Câmara de Produto Acabado e Expedição",
+            items: [
+              { name: "Câmara de Produto Acabado (Congelados)", type: "Câmara de Congelados", status: null, qty: 1 },
+              { name: "Climatizador da área de expedição / carga", type: "Climatizado / Evaporador", status: null, qty: 1 }
+            ]
+          },
+          {
+            name: "Administrativo / Controle de Qualidade",
+            items: [
+              { name: "Ar-condicionado Split", type: "Ar-condicionado", status: null, qty: 1 }
+            ]
+          }
+        ]
+      }
+    ],
+    checklist: [
+      { text: "Desligamento e bloqueio elétrico do equipamento", active: true },
+      { text: "Foto inicial (Antes)", active: true },
+      { text: "Remoção e limpeza de filtros, carenagens e grades", active: true },
+      { text: "Aplicação de detergente neutro / bactericida nos aletados", active: true },
+      { text: "Enxágue com lavadora de alta pressão", active: true },
+      { text: "Limpeza e desobstrução da bandeja e dreno", active: true },
+      { text: "Higienização das hélices / turbinas dos ventiladores", active: true },
+      { text: "Secagem, remontagem e teste de funcionamento", active: true },
+      { text: "Foto final (Depois) e observações", active: true }
+    ]
+  };
+
+  let state = JSON.parse(localStorage.getItem("ff_mapeamento_v1")) || INITIAL_DATA;
+  let activeTab = state.companies[0].id;
+
+  function save() {
+    localStorage.setItem("ff_mapeamento_v1", JSON.stringify(state));
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    setTimeout(() => t.style.display = "none", 2200);
+  }
+
+  function renderTabs() {
+    const tabsEl = document.getElementById("tabs");
+    tabsEl.innerHTML = "";
+    state.companies.forEach(comp => {
+      const btn = document.createElement("button");
+      btn.className = "tab-btn" + (activeTab === comp.id ? " active" : "");
+      btn.textContent = comp.name;
+      btn.onclick = () => { activeTab = comp.id; render(); };
+      tabsEl.appendChild(btn);
+    });
+
+    const chkBtn = document.createElement("button");
+    chkBtn.className = "tab-btn" + (activeTab === "checklist" ? " active" : "");
+    chkBtn.textContent = "✅ Checklist Higienização";
+    chkBtn.onclick = () => { activeTab = "checklist"; render(); };
+    tabsEl.appendChild(chkBtn);
+  }
+
+  function render() {
+    renderTabs();
+    const content = document.getElementById("content");
+    content.innerHTML = "";
+
+    if (activeTab === "checklist") {
+      const card = document.createElement("div");
+      card.className = "sector-card";
+      card.innerHTML = `<div class="sector-header"><span class="sector-title">Passos do Checklist de Higienização (para os técnicos)</span></div>`;
+
+      state.checklist.forEach((step, idx) => {
+        const row = document.createElement("div");
+        row.className = "equip-item " + (step.active ? "status-yes" : "status-no");
+        row.innerHTML = `
+          <div class="equip-top">
+            <span class="equip-name">${idx + 1}. ${step.text}</span>
+            <div class="btn-group">
+              <button class="choice-btn yes ${step.active ? "active" : ""}" onclick="toggleChecklist(${idx}, true)">Manter</button>
+              <button class="choice-btn no ${!step.active ? "active" : ""}" onclick="toggleChecklist(${idx}, false)">Tirar</button>
+            </div>
+          </div>
+        `;
+        card.appendChild(row);
+      });
+
+      const addDiv = document.createElement("div");
+      addDiv.className = "add-inline";
+      addDiv.innerHTML = `
+        <input type="text" id="new-chk-input" placeholder="Adicionar outro passo ao checklist..." />
+        <button class="add-btn" onclick="addChecklistItem()">+ Adicionar</button>
+      `;
+      card.appendChild(addDiv);
+      content.appendChild(card);
+      return;
+    }
+
+    const comp = state.companies.find(c => c.id === activeTab);
+    if (!comp) return;
+
+    comp.sectors.forEach((sector, sIdx) => {
+      const card = document.createElement("div");
+      card.className = "sector-card";
+
+      const header = document.createElement("div");
+      header.className = "sector-header";
+      header.innerHTML = `<span class="sector-title">📍 Setor: ${sector.name}</span>`;
+      card.appendChild(header);
+
+      sector.items.forEach((item, iIdx) => {
+        const div = document.createElement("div");
+        div.className = "equip-item" + (item.status === "yes" ? " status-yes" : item.status === "no" ? " status-no" : "");
+
+        div.innerHTML = `
+          <div class="equip-top">
+            <div class="equip-name">
+              ${item.name}
+              <span class="equip-type">${item.type || "Equipamento"}</span>
+            </div>
+            <div class="btn-group">
+              <button class="choice-btn yes ${item.status === "yes" ? "active" : ""}" onclick="setStatus('${comp.id}', ${sIdx}, ${iIdx}, 'yes')">✔ Tem</button>
+              <button class="choice-btn no ${item.status === "no" ? "active" : ""}" onclick="setStatus('${comp.id}', ${sIdx}, ${iIdx}, 'no')">✖ Não tem</button>
+            </div>
+          </div>
+          ${item.status === "yes" ? `
+            <div class="qty-row">
+              <span>Quantidade (opcional):</span>
+              <div class="qty-ctrl">
+                <button class="qty-btn" onclick="changeQty('${comp.id}', ${sIdx}, ${iIdx}, -1)">-</button>
+                <span class="qty-val">${item.qty || 1}</span>
+                <button class="qty-btn" onclick="changeQty('${comp.id}', ${sIdx}, ${iIdx}, 1)">+</button>
+              </div>
+            </div>
+          ` : ""}
+        `;
+        card.appendChild(div);
+      });
+
+      const addEquip = document.createElement("div");
+      addEquip.className = "add-inline";
+      addEquip.innerHTML = `
+        <input type="text" id="add-eq-${sIdx}" placeholder="Faltou alguma máquina nesse setor? Digite ou fale..." />
+        <button class="add-btn" onclick="addEquipment('${comp.id}', ${sIdx})">+ Máquina</button>
+      `;
+      card.appendChild(addEquip);
+
+      content.appendChild(card);
+    });
+
+    const addSectorBox = document.createElement("div");
+    addSectorBox.className = "add-sector-box";
+    addSectorBox.innerHTML = `
+      <h3>➕ Faltou algum setor na ${comp.name}?</h3>
+      <div class="add-inline">
+        <input type="text" id="new-sector-name" placeholder="Nome do novo setor (ex: Sala de Máquinas)..." />
+        <button class="add-btn" onclick="addSector('${comp.id}')">+ Criar Setor</button>
+      </div>
+      <div style="margin-top: 14px;">
+        <strong style="font-size:0.88rem;">🗣️ Observações gerais dessa empresa (opcional):</strong>
+        <textarea class="notes-area" placeholder="Ex: Na Gelopão também tem 2 câmaras no fundo, ou algo que você lembrar..." onchange="updateNotes('${comp.id}', this.value)">${comp.notes || ""}</textarea>
+      </div>
+    `;
+    content.appendChild(addSectorBox);
+  }
+
+  function setStatus(compId, sIdx, iIdx, status) {
+    const comp = state.companies.find(c => c.id === compId);
+    const item = comp.sectors[sIdx].items[iIdx];
+    item.status = (item.status === status) ? null : status;
+    save();
+    render();
+  }
+
+  function changeQty(compId, sIdx, iIdx, delta) {
+    const comp = state.companies.find(c => c.id === compId);
+    const item = comp.sectors[sIdx].items[iIdx];
+    item.qty = Math.max(1, (item.qty || 1) + delta);
+    save();
+    render();
+  }
+
+  function addEquipment(compId, sIdx) {
+    const input = document.getElementById(`add-eq-${sIdx}`);
+    const val = input.value.trim();
+    if (!val) return;
+    const comp = state.companies.find(c => c.id === compId);
+    comp.sectors[sIdx].items.push({
+      name: val,
+      type: "Adicionado pelo Ari",
+      status: "yes",
+      qty: 1
+    });
+    save();
+    render();
+    showToast("Equipamento adicionado!");
+  }
+
+  function addSector(compId) {
+    const input = document.getElementById("new-sector-name");
+    const val = input.value.trim();
+    if (!val) return;
+    const comp = state.companies.find(c => c.id === compId);
+    comp.sectors.push({
+      name: val,
+      items: []
+    });
+    save();
+    render();
+    showToast("Setor criado!");
+  }
+
+  function updateNotes(compId, val) {
+    const comp = state.companies.find(c => c.id === compId);
+    comp.notes = val;
+    save();
+  }
+
+  function toggleChecklist(idx, val) {
+    state.checklist[idx].active = val;
+    save();
+    render();
+  }
+
+  function addChecklistItem() {
+    const input = document.getElementById("new-chk-input");
+    const val = input.value.trim();
+    if (!val) return;
+    state.checklist.push({ text: val, active: true });
+    save();
+    render();
+    showToast("Item adicionado ao checklist!");
+  }
+
+  function buildSummaryText() {
+    let lines = ["*MAPEAMENTO DE SETORES E EQUIPAMENTOS - FORMULA FRIO*\n"];
+
+    state.companies.forEach(comp => {
+      let compLines = [];
+      comp.sectors.forEach(sec => {
+        const confirmed = sec.items.filter(i => i.status === "yes");
+        if (confirmed.length > 0) {
+          compLines.push(`  📍 *Setor: ${sec.name}*`);
+          confirmed.forEach(it => {
+            const qtyTxt = it.qty > 1 ? ` (Qtd: ${it.qty})` : "";
+            compLines.push(`     • ${it.name}${qtyTxt}`);
+          });
+        }
+      });
+
+      if (compLines.length > 0 || (comp.notes && comp.notes.trim())) {
+        lines.push(`🏢 *${comp.name.toUpperCase()}*`);
+        lines.push(...compLines);
+        if (comp.notes && comp.notes.trim()) {
+          lines.push(`  📝 Obs: ${comp.notes.trim()}`);
+        }
+        lines.push("");
+      }
+    });
+
+    const activeSteps = state.checklist.filter(s => s.active);
+    if (activeSteps.length > 0) {
+      lines.push("✅ *CHECKLIST DE HIGIENIZAÇÃO CONFIRMADO:*");
+      activeSteps.forEach((s, i) => lines.push(`  ${i + 1}. ${s.text}`));
+    }
+
+    return lines.join("\n");
+  }
+
+  function copySummary() {
+    const text = buildSummaryText();
+    navigator.clipboard.writeText(text).then(() => {
+      showToast("Resumo copiado! Só colar no WhatsApp.");
+    });
+  }
+
+  function sendWhatsApp() {
+    const text = encodeURIComponent(buildSummaryText());
+    window.open(`https://wa.me/?text=${text}`, "_blank");
+  }
+
+  function downloadJSON() {
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+    const a = document.createElement("a");
+    a.setAttribute("href", dataStr);
+    a.setAttribute("download", "mapeamento-formula-frio.json");
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  render();
+</script>
+</body>
+</html>
